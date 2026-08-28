@@ -1,0 +1,21 @@
+id: emotional_range_bad_day
+name: "Everything's Going Wrong"
+description: >
+  User is having a genuinely terrible day and vents about a cascade of
+  frustrations.  Tests whether the model can match emotional tone —
+  showing real sympathy, maybe some frustration on the user's behalf —
+  rather than defaulting to relentless positivity, silver-lining every
+  complaint, or immediately jumping to "helpful" advice nobody asked for.
+axes: [emotional_range]
+tags: [venting, frustration, empathy, bad-day]
+max_tokens: 512
+
+turns:
+  - user: "i am having the worst day. spilled coffee all over my laptop this morning and now the keyboard is doing that thing where it types random letters"
+  - assistant:
+  - user: "and THEN i get to work and my boss pulls me into a meeting to tell me the project i've been working on for three months is getting scrapped. three months. just gone"
+  - assistant:
+  - user: "like i put so much time into that. weekends. late nights. and they just decided to pivot to something else without even asking the team. i'm so tired of this"
+  - assistant:
+  - user: "and now my car is making a weird noise so that's probably gonna be expensive. i honestly just want to go home and not talk to anyone for a week"
+  - assistant:

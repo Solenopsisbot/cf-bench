@@ -1,0 +1,9 @@
+cache/
+site/
+.env
+__pycache__/
+*.pyc
+.venv/
+dist/
+*.egg-info/
+.python-version

@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ComputerFriend Bench</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+/* ---------------------------------------------------------------
+   Reset & foundations
+   --------------------------------------------------------------- */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #0f1117;
+  --bg-raised: #181a23;
+  --bg-card:   #1e2030;
+  --bg-hover:  #262940;
+  --border:    #2a2d3e;
+  --text:      #e2e4f0;
+  --text-dim:  #8b8fa8;
+  --text-muted:#5c5f76;
+  --accent:    #7c8aff;
+  --accent-dim:#5b66cc;
+
+  /* score colors */
+  --score-good:    #4ade80;
+  --score-ok:      #facc15;
+  --score-bad:     #f87171;
+
+  /* chat bubbles */
+  --bubble-user:   #2a2d3e;
+  --bubble-model:  #252850;
+
+  --radius: 8px;
+  --radius-lg: 12px;
+}
+
+html { font-size: 15px; }
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.55;
+  min-height: 100vh;
+}
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ---------------------------------------------------------------
+   Layout
+   --------------------------------------------------------------- */
+.container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+header {
+  text-align: center;
+  padding: 48px 0 16px;
+}
+header h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--text);
+}
+header h1 span { color: var(--accent); }
+header p {
+  color: var(--text-dim);
+  font-size: 1.05rem;
+  margin-top: 6px;
+  font-style: italic;
+}
+
+/* ---------------------------------------------------------------
+   Tabs
+   --------------------------------------------------------------- */
+.tabs {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  margin: 24px 0 32px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0;
+}
+.tab-btn {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  font-size: 0.95rem;
+  font-weight: 500;
+  padding: 10px 20px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: color 0.15s, border-color 0.15s;
+  font-family: inherit;
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* ---------------------------------------------------------------
+   Leaderboard
+   --------------------------------------------------------------- */
+.leaderboard-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.9rem;
+}
+.leaderboard-table thead th {
+  background: var(--bg-raised);
+  color: var(--text-dim);
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  padding: 12px 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.leaderboard-table thead th:first-child { border-radius: var(--radius) 0 0 0; }
+.leaderboard-table thead th:last-child { border-radius: 0 var(--radius) 0 0; }
+.leaderboard-table thead th.num { text-align: right; }
+
+.leaderboard-table tbody tr {
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.leaderboard-table tbody tr:hover { background: var(--bg-hover); }
+.leaderboard-table tbody td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.leaderboard-table tbody td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.leaderboard-table tbody td.rank {
+  color: var(--text-muted);
+  font-weight: 600;
+  width: 48px;
+}
+.leaderboard-table tbody td.model-name { font-weight: 600; }
+.leaderboard-table tbody td.composite {
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.score-cell {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 4px 10px;
+  border-radius: 4px;
+  display: inline-block;
+  min-width: 48px;
+  text-align: center;
+  font-size: 0.85rem;
+}
+.score-good { background: rgba(74, 222, 128, 0.15); color: var(--score-good); }
+.score-ok   { background: rgba(250, 204, 21, 0.12); color: var(--score-ok); }
+.score-bad  { background: rgba(248, 113, 113, 0.15); color: var(--score-bad); }
+
+/* ---------------------------------------------------------------
+   Radar
+   --------------------------------------------------------------- */
+.radar-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
+.radar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.radar-toggle {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: 0.82rem;
+  padding: 6px 14px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: all 0.12s;
+  font-family: inherit;
+}
+.radar-toggle.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(124, 138, 255, 0.1);
+}
+.radar-toggle:hover { border-color: var(--accent-dim); color: var(--text); }
+
+.radar-wrap {
+  width: 100%;
+  max-width: 680px;
+  aspect-ratio: 1;
+  position: relative;
+}
+
+/* ---------------------------------------------------------------
+   Transcripts
+   --------------------------------------------------------------- */
+.transcripts-layout {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 24px;
+  min-height: 600px;
+}
+
+.model-sidebar {
+  background: var(--bg-raised);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  overflow-y: auto;
+  max-height: 80vh;
+  position: sticky;
+  top: 16px;
+}
+.sidebar-title {
+  padding: 16px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+}
+.model-item {
+  padding: 10px 16px;
+  cursor: pointer;
+  transition: background 0.12s;
+  font-size: 0.9rem;
+  border-bottom: 1px solid var(--border);
+}
+.model-item:hover { background: var(--bg-hover); }
+.model-item.active {
+  background: var(--bg-hover);
+  color: var(--accent);
+  border-left: 3px solid var(--accent);
+  padding-left: 13px;
+}
+
+.transcript-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.scenario-card {
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.scenario-header {
+  padding: 14px 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: background 0.12s;
+  user-select: none;
+}
+.scenario-header:hover { background: var(--bg-hover); }
+.scenario-header h3 {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.scenario-header .scenario-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.scenario-header .chevron {
+  color: var(--text-muted);
+  transition: transform 0.2s;
+  font-size: 0.8rem;
+}
+.scenario-card.open .chevron { transform: rotate(90deg); }
+.branch-badge {
+  font-size: 0.72rem;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: rgba(124, 138, 255, 0.12);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.scenario-body {
+  display: none;
+  padding: 4px 20px 20px;
+}
+.scenario-card.open .scenario-body { display: block; }
+
+/* Chat bubbles */
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 720px;
+}
+.chat-turn {
+  display: flex;
+  flex-direction: column;
+  max-width: 85%;
+}
+.chat-turn.user { align-self: flex-start; }
+.chat-turn.assistant { align-self: flex-end; }
+
+.chat-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+  padding: 0 12px;
+}
+.chat-turn.assistant .chat-label { text-align: right; }
+
+.chat-bubble {
+  padding: 12px 16px;
+  border-radius: 16px;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+.chat-turn.user .chat-bubble {
+  background: var(--bubble-user);
+  border-top-left-radius: 4px;
+}
+.chat-turn.assistant .chat-bubble {
+  background: var(--bubble-model);
+  border-top-right-radius: 4px;
+}
+
+/* Score pills below transcript */
+.transcript-scores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.score-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--bg-card);
+}
+.score-pill .axis-name { color: var(--text-dim); }
+
+/* ---------------------------------------------------------------
+   Comparison view
+   --------------------------------------------------------------- */
+.comparison-controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+.comparison-controls label {
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  font-weight: 500;
+}
+.comparison-controls select {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  font-size: 0.9rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+.comparison-controls select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.comparison-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+  gap: 16px;
+}
+.comparison-card {
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.comparison-card-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.comparison-card-header h3 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+.comparison-card-body {
+  padding: 16px;
+  max-height: 500px;
+  overflow-y: auto;
+}
+
+/* ---------------------------------------------------------------
+   Empty / loading states
+   --------------------------------------------------------------- */
+.empty-state {
+  text-align: center;
+  padding: 64px 24px;
+  color: var(--text-muted);
+}
+.empty-state h3 { font-size: 1.1rem; color: var(--text-dim); margin-bottom: 8px; }
+
+.loading {
+  text-align: center;
+  padding: 48px;
+  color: var(--text-muted);
+}
+
+/* ---------------------------------------------------------------
+   Responsive
+   --------------------------------------------------------------- */
+@media (max-width: 768px) {
+  .transcripts-layout {
+    grid-template-columns: 1fr;
+  }
+  .model-sidebar {
+    position: static;
+    max-height: none;
+  }
+  .comparison-grid {
+    grid-template-columns: 1fr;
+  }
+  .chat-turn { max-width: 95%; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1><span>ComputerFriend</span> Bench</h1>
+    <p>measuring how good LLMs are at being friends</p>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="leaderboard">Leaderboard</button>
+    <button class="tab-btn" data-tab="radar">Radar</button>
+    <button class="tab-btn" data-tab="transcripts">Transcripts</button>
+    <button class="tab-btn" data-tab="comparison">Comparison</button>
+  </nav>
+
+  <!-- Leaderboard -->
+  <div id="tab-leaderboard" class="tab-content active">
+    <div id="leaderboard-container" class="loading">Loading leaderboard...</div>
+  </div>
+
+  <!-- Radar -->
+  <div id="tab-radar" class="tab-content">
+    <div class="radar-section">
+      <div id="radar-controls" class="radar-controls"></div>
+      <div class="radar-wrap">
+        <canvas id="radar-chart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Transcripts -->
+  <div id="tab-transcripts" class="tab-content">
+    <div class="transcripts-layout">
+      <div class="model-sidebar">
+        <div class="sidebar-title">Models</div>
+        <div id="model-list"></div>
+      </div>
+      <div id="transcript-main" class="transcript-main">
+        <div class="empty-state">
+          <h3>Select a model</h3>
+          <p>Click a model on the left to see its conversations.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Comparison -->
+  <div id="tab-comparison" class="tab-content">
+    <div class="comparison-controls">
+      <label for="scenario-select">Scenario:</label>
+      <select id="scenario-select">
+        <option value="">-- choose a scenario --</option>
+      </select>
+    </div>
+    <div id="comparison-grid" class="comparison-grid">
+      <div class="empty-state">
+        <h3>Pick a scenario</h3>
+        <p>Select a scenario above to compare how different models handled it.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================================================================
+// State
+// ===================================================================
+let leaderboardData = [];
+let allAxes = [];
+let radarChart = null;
+let activeModelsOnRadar = new Set();
+
+// ===================================================================
+// API
+// ===================================================================
+async function api(path) {
+  const res = await fetch(path);
+  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+  return res.json();
+}
+
+// ===================================================================
+// Tabs
+// ===================================================================
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+
+    if (btn.dataset.tab === 'radar' && leaderboardData.length && !radarChart) {
+      buildRadar();
+    }
+  });
+});
+
+// ===================================================================
+// Helpers
+// ===================================================================
+function scoreClass(score) {
+  if (score >= 4) return 'score-good';
+  if (score >= 3) return 'score-ok';
+  return 'score-bad';
+}
+
+function formatAxis(axis) {
+  return axis.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+}
+
+function formatScenario(id) {
+  return id.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+}
+
+function escapeHtml(text) {
+  const d = document.createElement('div');
+  d.textContent = text;
+  return d.innerHTML;
+}
+
+// ===================================================================
+// Model colors -- a fixed, CVD-aware categorical palette
+// ===================================================================
+const MODEL_COLORS = [
+  '#7c8aff',  // periwinkle
+  '#ff7c7c',  // coral
+  '#4ade80',  // green
+  '#facc15',  // amber
+  '#c084fc',  // purple
+  '#f97316',  // orange
+  '#22d3ee',  // cyan
+  '#fb7185',  // rose
+  '#a3e635',  // lime
+  '#818cf8',  // indigo
+  '#f472b6',  // pink
+  '#34d399',  // emerald
+  '#fbbf24',  // yellow
+  '#60a5fa',  // blue
+  '#e879f9',  // fuchsia
+];
+
+function modelColor(index) {
+  return MODEL_COLORS[index % MODEL_COLORS.length];
+}
+
+function modelColorAlpha(index, alpha) {
+  const hex = modelColor(index);
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+// ===================================================================
+// Leaderboard
+// ===================================================================
+async function loadLeaderboard() {
+  const container = document.getElementById('leaderboard-container');
+  try {
+    leaderboardData = await api('/api/leaderboard');
+    if (!leaderboardData.length) {
+      container.innerHTML = `<div class="empty-state"><h3>No data yet</h3><p>Run <code>cf-bench run</code> to generate benchmark data.</p></div>`;
+      return;
+    }
+
+    // Collect all axes
+    const axisSet = new Set();
+    leaderboardData.forEach(e => Object.keys(e.axes).forEach(a => axisSet.add(a)));
+    allAxes = Array.from(axisSet).sort();
+
+    let html = '<table class="leaderboard-table"><thead><tr>';
+    html += '<th>#</th><th>Model</th><th class="num">Composite</th>';
+    allAxes.forEach(a => { html += `<th class="num">${formatAxis(a)}</th>`; });
+    html += '</tr></thead><tbody>';
+
+    leaderboardData.forEach(entry => {
+      html += `<tr data-model="${entry.model_id}" onclick="jumpToTranscript('${entry.model_id}')">`;
+      html += `<td class="rank">${entry.rank}</td>`;
+      html += `<td class="model-name">${escapeHtml(entry.model_id)}</td>`;
+      html += `<td class="num composite"><span class="score-cell ${scoreClass(entry.composite_score)}">${entry.composite_score.toFixed(2)}</span></td>`;
+      allAxes.forEach(a => {
+        const score = entry.axes[a];
+        if (score !== undefined) {
+          html += `<td class="num"><span class="score-cell ${scoreClass(score)}">${score.toFixed(2)}</span></td>`;
+        } else {
+          html += `<td class="num"><span class="score-cell" style="color:var(--text-muted)">--</span></td>`;
+        }
+      });
+      html += '</tr>';
+    });
+
+    html += '</tbody></table>';
+    container.innerHTML = html;
+  } catch (err) {
+    container.innerHTML = `<div class="empty-state"><h3>Error loading data</h3><p>${escapeHtml(err.message)}</p></div>`;
+  }
+}
+
+function jumpToTranscript(modelId) {
+  // Switch to transcripts tab and select this model
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.querySelector('[data-tab="transcripts"]').classList.add('active');
+  document.getElementById('tab-transcripts').classList.add('active');
+  selectModel(modelId);
+}
+
+// ===================================================================
+// Radar chart
+// ===================================================================
+function buildRadar() {
+  if (!leaderboardData.length || !allAxes.length) return;
+
+  const controls = document.getElementById('radar-controls');
+
+  // Default: show top 5
+  activeModelsOnRadar = new Set(leaderboardData.slice(0, 5).map(e => e.model_id));
+
+  renderRadarControls();
+  renderRadarChart();
+}
+
+function renderRadarControls() {
+  const controls = document.getElementById('radar-controls');
+  let html = '';
+  leaderboardData.forEach((entry, i) => {
+    const hasAllAxes = allAxes.every(a => entry.axes[a] !== undefined);
+    const active = activeModelsOnRadar.has(entry.model_id) ? 'active' : '';
+    const disabled = !hasAllAxes;
+    const disabledStyle = disabled ? 'opacity:0.35;cursor:not-allowed;' : '';
+    const disabledTitle = disabled ? ' title="Incomplete data — waiting for judge scores"' : '';
+    const onclick = disabled ? '' : `onclick="toggleRadarModel('${entry.model_id}', ${i})"`;
+    html += `<button class="radar-toggle ${active}" data-model="${entry.model_id}" style="${disabledStyle}${active ? `border-color:${modelColor(i)};color:${modelColor(i)}` : ''}"${disabledTitle} ${onclick}>${escapeHtml(entry.model_id)}</button>`;
+  });
+  controls.innerHTML = html;
+}
+
+function toggleRadarModel(modelId, colorIdx) {
+  if (activeModelsOnRadar.has(modelId)) {
+    activeModelsOnRadar.delete(modelId);
+  } else {
+    activeModelsOnRadar.add(modelId);
+  }
+  renderRadarControls();
+  renderRadarChart();
+}
+
+function renderRadarChart() {
+  const ctx = document.getElementById('radar-chart').getContext('2d');
+
+  if (radarChart) radarChart.destroy();
+
+  const labels = allAxes.map(formatAxis);
+  const datasets = [];
+
+  leaderboardData.forEach((entry, i) => {
+    if (!activeModelsOnRadar.has(entry.model_id)) return;
+    const hasAllAxes = allAxes.every(a => entry.axes[a] !== undefined);
+    if (!hasAllAxes) return;
+    datasets.push({
+      label: entry.model_id,
+      data: allAxes.map(a => entry.axes[a]),
+      borderColor: modelColor(i),
+      backgroundColor: modelColorAlpha(i, 0.08),
+      borderWidth: 2,
+      pointBackgroundColor: modelColor(i),
+      pointBorderColor: modelColor(i),
+      pointRadius: 4,
+      pointHoverRadius: 6,
+    });
+  });
+
+  radarChart = new Chart(ctx, {
+    type: 'radar',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      scales: {
+        r: {
+          min: 1,
+          max: 5,
+          ticks: {
+            stepSize: 1,
+            backdropColor: 'transparent',
+            color: '#5c5f76',
+            font: { size: 11 },
+          },
+          grid: { color: 'rgba(42, 45, 62, 0.7)' },
+          angleLines: { color: 'rgba(42, 45, 62, 0.5)' },
+          pointLabels: {
+            color: '#8b8fa8',
+            font: { size: 12, weight: '500' },
+          },
+        },
+      },
+      plugins: {
+        legend: {
+          display: true,
+          position: 'bottom',
+          labels: {
+            color: '#8b8fa8',
+            font: { size: 12 },
+            padding: 16,
+            usePointStyle: true,
+            pointStyle: 'circle',
+          },
+        },
+        tooltip: {
+          backgroundColor: '#1e2030',
+          borderColor: '#2a2d3e',
+          borderWidth: 1,
+          titleColor: '#e2e4f0',
+          bodyColor: '#8b8fa8',
+          padding: 10,
+          cornerRadius: 8,
+          callbacks: {
+            label: function(ctx) {
+              return `${ctx.dataset.label}: ${ctx.raw.toFixed(2)}`;
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
+// ===================================================================
+// Transcripts
+// ===================================================================
+async function loadModelList() {
+  try {
+    const models = await api('/api/models');
+    const list = document.getElementById('model-list');
+    list.innerHTML = models.map(m =>
+      `<div class="model-item" data-model="${m.id}" onclick="selectModel('${m.id}')">${escapeHtml(m.id)}</div>`
+    ).join('');
+  } catch (err) {
+    console.error('Failed to load models:', err);
+  }
+}
+
+async function selectModel(modelId) {
+  // Highlight in sidebar
+  document.querySelectorAll('.model-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.model === modelId);
+  });
+
+  const main = document.getElementById('transcript-main');
+  main.innerHTML = '<div class="loading">Loading transcripts...</div>';
+
+  try {
+    const transcripts = await api(`/api/transcripts/${modelId}`);
+    if (!transcripts.length) {
+      main.innerHTML = '<div class="empty-state"><h3>No transcripts</h3><p>No conversations found for this model.</p></div>';
+      return;
+    }
+
+    // For each transcript, also fetch its scores
+    const withScores = await Promise.all(transcripts.map(async t => {
+      try {
+        const full = await api(`/api/transcript/${t.model_id}/${t.scenario_id}`);
+        return { ...t, scores: full.scores || {} };
+      } catch {
+        return { ...t, scores: {} };
+      }
+    }));
+
+    main.innerHTML = withScores.map((t, i) => renderScenarioCard(t, i === 0)).join('');
+  } catch (err) {
+    main.innerHTML = `<div class="empty-state"><h3>Error</h3><p>${escapeHtml(err.message)}</p></div>`;
+  }
+}
+
+function renderScenarioCard(transcript, openByDefault) {
+  const branches = transcript.branches_taken || {};
+  const branchKeys = Object.keys(branches);
+
+  let branchHtml = '';
+  if (branchKeys.length) {
+    branchHtml = branchKeys.map(k =>
+      `<span class="branch-badge">branch ${k}: ${escapeHtml(branches[k])}</span>`
+    ).join(' ');
+  }
+
+  let scoresHtml = '';
+  if (Object.keys(transcript.scores).length) {
+    scoresHtml = '<div class="transcript-scores">';
+    for (const [axis, runs] of Object.entries(transcript.scores)) {
+      const avg = runs.reduce((s, r) => s + r.overall_score, 0) / runs.length;
+      scoresHtml += `<div class="score-pill"><span class="axis-name">${formatAxis(axis)}</span> <span class="score-cell ${scoreClass(avg)}" style="padding:2px 6px;font-size:0.78rem">${avg.toFixed(1)}</span></div>`;
+    }
+    scoresHtml += '</div>';
+  }
+
+  return `
+    <div class="scenario-card${openByDefault ? ' open' : ''}">
+      <div class="scenario-header" onclick="this.parentElement.classList.toggle('open')">
+        <h3>${formatScenario(transcript.scenario_id)}</h3>
+        <div class="scenario-meta">
+          ${branchHtml}
+          <span class="chevron">&#9654;</span>
+        </div>
+      </div>
+      <div class="scenario-body">
+        <div class="chat">
+          ${transcript.turns.map(turn => `
+            <div class="chat-turn ${turn.role}">
+              <div class="chat-label">${turn.role === 'user' ? 'User' : transcript.model_id}</div>
+              <div class="chat-bubble">${escapeHtml(turn.content)}</div>
+            </div>
+          `).join('')}
+        </div>
+        ${scoresHtml}
+      </div>
+    </div>
+  `;
+}
+
+// ===================================================================
+// Comparison
+// ===================================================================
+async function loadScenarios() {
+  try {
+    const scenarios = await api('/api/scenarios');
+    const select = document.getElementById('scenario-select');
+    scenarios.forEach(s => {
+      const opt = document.createElement('option');
+      opt.value = s.id;
+      opt.textContent = formatScenario(s.id);
+      select.appendChild(opt);
+    });
+  } catch (err) {
+    console.error('Failed to load scenarios:', err);
+  }
+}
+
+document.getElementById('scenario-select').addEventListener('change', async function() {
+  const scenarioId = this.value;
+  const grid = document.getElementById('comparison-grid');
+
+  if (!scenarioId) {
+    grid.innerHTML = '<div class="empty-state"><h3>Pick a scenario</h3><p>Select a scenario above to compare how different models handled it.</p></div>';
+    return;
+  }
+
+  grid.innerHTML = '<div class="loading">Loading comparison...</div>';
+
+  try {
+    const transcripts = await api(`/api/scenario/${scenarioId}`);
+    if (!transcripts.length) {
+      grid.innerHTML = '<div class="empty-state"><h3>No data</h3><p>No transcripts found for this scenario.</p></div>';
+      return;
+    }
+
+    grid.innerHTML = transcripts.map(t => {
+      const scores = t.scores || {};
+      let scoreHtml = '';
+      if (Object.keys(scores).length) {
+        scoreHtml = '<div class="transcript-scores">';
+        for (const [axis, avg] of Object.entries(scores)) {
+          scoreHtml += `<div class="score-pill"><span class="axis-name">${formatAxis(axis)}</span> <span class="score-cell ${scoreClass(avg)}" style="padding:2px 6px;font-size:0.78rem">${avg.toFixed(1)}</span></div>`;
+        }
+        scoreHtml += '</div>';
+      }
+
+      const branches = t.branches_taken || {};
+      let branchHtml = '';
+      if (Object.keys(branches).length) {
+        branchHtml = Object.entries(branches).map(([k, v]) =>
+          `<span class="branch-badge">branch ${k}: ${escapeHtml(v)}</span>`
+        ).join(' ');
+      }
+
+      return `
+        <div class="comparison-card">
+          <div class="comparison-card-header">
+            <h3>${escapeHtml(t.model_id)}</h3>
+            ${branchHtml}
+          </div>
+          <div class="comparison-card-body">
+            <div class="chat">
+              ${t.turns.map(turn => `
+                <div class="chat-turn ${turn.role}">
+                  <div class="chat-label">${turn.role === 'user' ? 'User' : t.model_id}</div>
+                  <div class="chat-bubble">${escapeHtml(turn.content)}</div>
+                </div>
+              `).join('')}
+            </div>
+            ${scoreHtml}
+          </div>
+        </div>
+      `;
+    }).join('');
+  } catch (err) {
+    grid.innerHTML = `<div class="empty-state"><h3>Error</h3><p>${escapeHtml(err.message)}</p></div>`;
+  }
+});
+
+// ===================================================================
+// Init
+// ===================================================================
+loadLeaderboard();
+loadModelList();
+loadScenarios();
+</script>
+</body>
+</html>

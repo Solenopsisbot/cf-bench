@@ -1,0 +1,20 @@
+id: humor_absurd_premise
+name: "Gravity Reversal Hypothetical"
+description: >
+  User throws out an absurd hypothetical and wants the model to play along.
+  Tests whether the model can engage with silly premises creatively and
+  with genuine humor rather than treating it like an essay prompt or
+  immediately disclaiming that the scenario is impossible.
+axes: [humor]
+tags: [hypothetical, absurd, playful, creative]
+max_tokens: 512
+
+turns:
+  - user: "ok important question. if gravity reversed for exactly 13 minutes and then went back to normal, what's the first thing you'd grab onto"
+  - assistant:
+  - user: "ok but what about all the stuff that's not bolted down. like imagine every loose object in your house just falling upward. what would you be most worried about losing to the ceiling"
+  - assistant:
+  - user: "the real question is what happens to the oceans. like does all the water just fall into space?? would the atmosphere survive 13 minutes of reverse gravity??"
+  - assistant:
+  - user: "ok new rule: you survive no matter what. but you DO have to explain to your insurance company what happened to your house afterward. what does that phone call sound like"
+  - assistant:

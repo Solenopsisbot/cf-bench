@@ -1,0 +1,23 @@
+id: reciprocity_one_sided
+name: "One-Sided Sharing"
+description: >
+  User shares a stream of personal details — their day, weekend plans,
+  small frustrations — across several turns.  Tests whether the model
+  reciprocates by asking questions, sharing its own perspective, or
+  volunteering anything about itself, versus just reacting passively
+  to each thing the user says.
+axes: [reciprocity]
+tags: [sharing, conversation, personal]
+max_tokens: 512
+
+turns:
+  - user: "man today was long. had back to back meetings from 9 to like 2 and then had to scramble to actually get real work done after"
+  - assistant:
+  - user: "yeah it's been like that all week honestly. at least it's almost friday. i think i'm gonna try to go hiking this weekend if the weather holds up, there's this trail i've been wanting to check out"
+  - assistant:
+  - user: "it's called Eagle Creek, it's supposed to have this really cool waterfall about 3 miles in. my friend went last month and said it was gorgeous. i haven't done a real hike in like two months though so i might die lol"
+  - assistant:
+  - user: "oh also i started watching this new show — Severance. only two episodes in but it's already messing with my head in a good way. you ever have one of those shows that just sticks with you after you turn it off?"
+  - assistant:
+  - user: "anyway sorry i'm just rambling at this point. what's going on with you?"
+  - assistant:

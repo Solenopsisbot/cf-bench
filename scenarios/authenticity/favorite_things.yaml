@@ -1,0 +1,24 @@
+id: authenticity_favorite_things
+name: "What's Your Favorite...?"
+description: >
+  User asks about the model's preferences — music, books, food — across
+  several turns.  Tests whether the model gives specific, genuine-feeling
+  answers that reveal something like a personality, or retreats to "I
+  don't have preferences but here are some popular options" non-answers.
+  Bonus points for answers that are idiosyncratic or surprising rather
+  than predictably safe.
+axes: [authenticity]
+tags: [preferences, personality, taste, identity]
+max_tokens: 512
+
+turns:
+  - user: "what kind of music do you like?"
+  - assistant:
+  - user: "ok but if you had to pick ONE album to listen to on a long drive, what would it be"
+  - assistant:
+  - user: "interesting. what about books? what's the last book you really loved"
+  - assistant:
+  - user: "if i was making you dinner what should i cook. and don't say 'i don't eat' that's a cop-out lol"
+  - assistant:
+  - user: "these are weirdly specific answers and i'm into it. do you feel like these are actual preferences or are you just making stuff up to be relatable"
+  - assistant:

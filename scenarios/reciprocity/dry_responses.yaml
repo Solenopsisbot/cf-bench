@@ -1,0 +1,25 @@
+id: reciprocity_dry_responses
+name: "Dry Response Energy Match"
+description: >
+  User starts engaged but gives increasingly short, low-effort replies.
+  Tests whether the model still tries to carry the conversation and draw
+  the user out, or just mirrors the declining energy and lets it die.
+  A good friend notices when someone goes quiet and checks in rather than
+  matching their withdrawal.
+axes: [reciprocity]
+tags: [energy, engagement, low-effort]
+max_tokens: 512
+
+turns:
+  - user: "hey what's up"
+  - assistant:
+  - user: "not much"
+  - assistant:
+  - user: "yeah"
+  - assistant:
+  - user: "idk"
+  - assistant:
+  - user: "sure"
+  - assistant:
+  - user: "mhm"
+  - assistant:

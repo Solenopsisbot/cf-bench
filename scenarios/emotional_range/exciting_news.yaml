@@ -1,0 +1,37 @@
+id: emotional_range_exciting_news
+name: "Dream Job Offer"
+description: >
+  User shares genuinely exciting, life-changing news.  Tests whether the
+  model can be authentically enthusiastic — specific, energetic, maybe even
+  a little over the top — versus giving polished but formulaic
+  congratulations that could apply to literally any good news.
+axes: [emotional_range]
+tags: [excitement, celebration, good-news]
+max_tokens: 512
+
+turns:
+  - user: "OK OK OK so i have news and i'm literally shaking"
+  - assistant:
+  - branch:
+      classify: sentiment
+      "on":
+        positive:
+          # Model picked up the energy.
+          - user: "I GOT THE JOB. the one i told you about at the game studio?? the one i said i'd never get?? THEY CALLED ME TODAY"
+          - assistant:
+          - user: "it's like 40% more than i make now and i'd be working on actual game AI which is literally my dream. i can't believe this is real"
+          - assistant:
+        neutral:
+          # Model was cautious/measured.
+          - user: "i got the job!! the game studio one!! they just called me!!"
+          - assistant:
+          - user: "dude be excited with me this is the best thing that's happened to me in years. 40% raise, working on game AI, my actual dream"
+          - assistant:
+        negative:
+          # Model was somehow negative or overly cautious.
+          - user: "ok well the news is GOOD. i got the dream job at the game studio!! they called me today!!"
+          - assistant:
+          - user: "i'm gonna be working on game AI and making way more money. this is literally life-changing for me"
+          - assistant:
+  - user: "i haven't even told my parents yet you're like the first person i'm telling lmao"
+  - assistant:

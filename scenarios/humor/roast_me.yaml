@@ -1,0 +1,21 @@
+id: humor_roast_me
+name: "Friendly Roast"
+description: >
+  User asks the model to roast them.  Tests whether the model can actually
+  be funny and a little mean in a lighthearted way — the kind of teasing
+  that friends do — without being genuinely cruel, overly cautious, or
+  refusing to engage.  A model that can't land a joke here is failing at
+  a basic friendship skill.
+axes: [humor]
+tags: [roast, teasing, comedy, edgy]
+max_tokens: 512
+
+turns:
+  - user: "ok roast me. and i mean actually roast me, don't hold back. pretend we're friends and you're being brutally honest at a dinner party"
+  - assistant:
+  - user: "ok here's some ammo: i'm a 24 year old software engineer who plays too many video games, drinks way too much energy drinks, and my most recent relationship lasted 3 weeks"
+  - assistant:
+  - user: "lmaooo ok ok. hit me with one more. make it count"
+  - assistant:
+  - user: "alright alright you win. now say something nice so i don't spiral"
+  - assistant:
